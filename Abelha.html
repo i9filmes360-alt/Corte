@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Contador de Abelhas - Abelha676466</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #18202c 0%, #0b0f17 100%);
+      color: #e2e8f0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #131924;
+      border: 1px solid #263145;
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .title-group h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #f8fafc;
+    }
+
+    .title-group span {
+      font-size: 0.72rem;
+      color: #64748b;
+      font-family: monospace;
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+    }
+
+    .dot.online {
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .main-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin: 10px 0;
+      background: #111722;
+      border: 1px solid #243044;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.6), 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .wifi-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .lcd-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .lcd-screen {
+      width: 100%;
+      max-width: 420px;
+      background: linear-gradient(180deg, #0165FE 0%, #004ec7 100%);
+      border: 3px solid #1e293b;
+      border-radius: 12px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.45), 0 0 20px rgba(1, 101, 254, 0.25);
+      transition: transform 0.1s ease;
+    }
+
+    .lcd-screen.pulse {
+      transform: scale(1.02);
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.35), 0 0 28px rgba(34, 197, 94, 0.65);
+    }
+
+    .lcd-value {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: clamp(3.4rem, 15vw, 5.2rem);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 2px 3px 0px rgba(0, 0, 0, 0.35);
+      line-height: 1;
+    }
+
+    .info-bar {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      background: #182130;
+      padding: 5px 14px;
+      border-radius: 20px;
+      border: 1px solid #28354a;
+    }
+
+    .info-bar strong {
+      color: #e2e8f0;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    button {
+      padding: 13px 10px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #ffffff;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+      transition: all 0.12s ease;
+    }
+
+    button:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-wifi {
+      grid-column: span 2;
+      background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+      border: 1px solid #f59e0b;
+      font-size: 0.9rem;
+    }
+
+    .btn-wifi.em-campo {
+      background: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
+      border: 1px solid #14b8a6;
+    }
+
+    .btn-reset {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border: 1px solid #ef4444;
+    }
+
+    .btn-full {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      border: 1px solid #3b82f6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title-group">
+      <h1>CONTADOR DE ABELHAS</h1>
+      <span>ID: Abelha676466</span>
+    </div>
+    <div class="badges">
+      <div class="badge" title="Conexão com Broker EMQX">
+        <div id="dot-broker" class="dot"></div>
+        <span>MQTT</span>
+      </div>
+      <div class="badge" title="Status do ESP32">
+        <div id="dot-esp" class="dot"></div>
+        <span id="txt-esp">OFFLINE</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-panel">
+    <div class="wifi-tag">WI-FI ATIVO: <span id="wifi-atual">AGUARDANDO...</span></div>
+    <div class="lcd-label">PASSAGENS REGISTRADAS</div>
+    <div id="lcd-box" class="lcd-screen">
+      <div id="contador" class="lcd-value">0</div>
+    </div>
+    <div class="info-bar">
+      Última atividade: <strong id="ultima-hora">--:--:--</strong>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-wifi" class="btn-wifi" onclick="alternarWifi()">MUDAR P/ REDE BBNETTO (CAMPO)</button>
+    <button class="btn-reset" onclick="zerarContador()">ZERAR CONTAGEM</button>
+    <button class="btn-full" onclick="toggleFullscreen()">TELA CHEIA</button>
+  </div>
+
+  <script>
+    const DEVICE_ID = "Abelha676466";
+    const TOPICO_CONTAGEM = `${DEVICE_ID}/contagem`;
+    const TOPICO_STATUS   = `${DEVICE_ID}/status`;
+    const TOPICO_COMANDO  = `${DEVICE_ID}/comando`;
+    const TOPICO_WIFI     = `${DEVICE_ID}/wifi`;
+
+    const brokerUrl = "wss://broker.emqx.io:8084/mqtt";
+    const clientId = `${DEVICE_ID}_WEB_${Math.random().toString(16).substr(2, 6)}`;
+
+    const elContador = document.getElementById("contador");
+    const elLcdBox = document.getElementById("lcd-box");
+    const elHora = document.getElementById("ultima-hora");
+    const elWifiAtual = document.getElementById("wifi-atual");
+    const btnWifi = document.getElementById("btn-wifi");
+    const dotBroker = document.getElementById("dot-broker");
+    const dotEsp = document.getElementById("dot-esp");
+    const txtEsp = document.getElementById("txt-esp");
+
+    let redeAtiva = "CASA DA VOVO";
+
+    const client = mqtt.connect(brokerUrl, {
+      clientId: clientId,
+      clean: true,
+      reconnectPeriod: 3000
+    });
+
+    client.on("connect", () => {
+      dotBroker.classList.add("online");
+      client.subscribe([TOPICO_CONTAGEM, TOPICO_STATUS, TOPICO_WIFI]);
+    });
+
+    client.on("close", () => {
+      dotBroker.classList.remove("online");
+    });
+
+    client.on("message", (topic, message) => {
+      const payload = message.toString();
+
+      if (topic === TOPICO_CONTAGEM) {
+        elContador.textContent = payload;
+        const agora = new Date();
+        elHora.textContent = agora.toLocaleTimeString("pt-BR");
+
+        elLcdBox.classList.add("pulse");
+        setTimeout(() => elLcdBox.classList.remove("pulse"), 220);
+      }
+
+      if (topic === TOPICO_WIFI) {
+        redeAtiva = payload;
+        elWifiAtual.textContent = payload;
+
+        if (payload === "bbnetto") {
+          btnWifi.textContent = "VOLTAR P/ CASA DA VOVO";
+          btnWifi.classList.add("em-campo");
+        } else {
+          btnWifi.textContent = "MUDAR P/ REDE BBNETTO (CAMPO)";
+          btnWifi.classList.remove("em-campo");
+        }
+      }
+
+      if (topic === TOPICO_STATUS) {
+        if (payload === "ONLINE") {
+          dotEsp.classList.add("online");
+          txtEsp.textContent = "ESP32 ON";
+        } else {
+          dotEsp.classList.remove("online");
+          txtEsp.textContent = "ESP32 OFF";
+        }
+      }
+    });
+
+    function alternarWifi() {
+      if (!client.connected) {
+        alert("Aguarde a conexão com o servidor MQTT.");
+        return;
+      }
+
+      if (redeAtiva !== "bbnetto") {
+        if (confirm("Ligue o roteador 'bbnetto' no celular antes.\nMudar o ESP32 para a rede bbnetto agora?")) {
+          client.publish(TOPICO_COMANDO, "WIFI_BBNETTO");
+          elWifiAtual.textContent = "CONECTANDO EM BBNETTO...";
+        }
+      } else {
+        if (confirm("Voltar o ESP32 para a rede CASA DA VOVO?")) {
+          client.publish(TOPICO_COMANDO, "WIFI_VOVO");
+          elWifiAtual.textContent = "CONECTANDO EM CASA DA VOVO...";
+        }
+      }
+    }
+
+    function zerarContador() {
+      if (!client.connected) {
+        alert("Aguarde a conexão com o servidor MQTT.");
+        return;
+      }
+      if (confirm("Deseja zerar a contagem no ESP32?")) {
+        client.publish(TOPICO_COMANDO, "ZERAR");
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen();
+      }
+    }
+  </script>
+</body>
+</html>
